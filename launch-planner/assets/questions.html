@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan your launch</title>
+<style>
+:root{--navy:#1C2541;--pink:#EFB9B3;--pale:#FBEBE9;--line:#CDD1DC}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--navy);font:17px/1.5 Inter,system-ui,sans-serif}
+header{background:var(--pink);padding:36px 20px}
+header>div,main{max-width:720px;margin:auto}
+h1{font-family:"Schibsted Grotesk",Inter,system-ui,sans-serif;letter-spacing:-.02em;line-height:1.15;margin:0}
+h1{font-size:34px}
+header p{margin:12px 0 0}
+main{padding:24px 20px 60px}
+form{margin-bottom:24px}
+label{display:block;font-weight:700;margin:16px 0 0}
+small{display:block;font-weight:400;font-size:15px;color:#4D5674;margin:2px 0 6px}
+input,textarea,select{width:100%;font:inherit;color:inherit;background:#fff;border:1px solid #7A829B;border-radius:8px;padding:10px 12px;margin-top:4px}
+textarea{min-height:84px;resize:vertical}
+:focus-visible{outline:3px solid #4D5674;outline-offset:2px}
+button{font:700 18px/1.2 inherit;font-family:inherit;width:100%;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:18px;cursor:pointer}
+#msg{font-weight:700;min-height:1.5em;margin:12px 0}
+#out{display:none;min-height:220px}
+.tip{background:var(--pale);border-radius:12px;padding:14px 18px;margin:0 0 18px}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Plan your launch</h1>
+<p>Check anything already filled in, then add what you can. If you don't know something, leave it blank.</p>
+</div></header>
+<main>
+<p class="tip">When you're done, copy your answers and paste them into your chat with Claude. <strong>Attach any files in the same message</strong>, such as personas, messaging, customer research, sales material or an existing plan. Your answers aren't saved, so don't close this page before you copy them.</p>
+<form id="form"></form>
+<button type="button" id="copy">Copy my answers</button>
+<p id="msg" role="status" aria-live="polite"></p>
+<textarea id="out" readonly aria-label="Your answers"></textarea>
+</main>
+<script>
+// Claude: replace {} with what you already know, for example {"launching":"..."}. Use the ids in QUESTIONS.
+const PREFILL = {};
+
+// These are the basics, plus links and notes. If you reuse this page for follow-up questions, replace them with no more than 10.
+// Each question is [id, question, help text, type]. Type can be "textarea", "input" or "date".
+const QUESTIONS = [
+ ["launching","What are you launching?","What it is, who it's for, and whether it's a new business, product, feature or market.","textarea"],
+ ["date","When do you want to launch?","Include the time zone, and say if the date can move. If you haven't decided, say so.","input"],
+ ["budget","What's your budget?","Include the currency, and how much you'll keep for after launch. If it's zero, say so.","input"],
+ ["team","Who's working on it?","For each person, add their name, role and when they're available.","textarea"],
+ ["success","What would a good launch look like?","Add any sales or sign-up targets, and what you want to learn.","textarea"],
+ ["material","What do you already have?","Add links to your website, landing pages (including drafts) and product information, or paste in any notes. Attach files in the chat.","textarea"]
+];
+
+const form = document.getElementById("form");
+for (const [id, text, help, type = "textarea"] of QUESTIONS) {
+  const label = document.createElement("label");
+  label.htmlFor = id;
+  label.textContent = text;
+  const el = document.createElement(type === "textarea" ? "textarea" : "input");
+  if (type === "date") el.type = "date";
+  el.id = id;
+  if (PREFILL[id]) el.value = PREFILL[id];
+  form.append(label);
+  if (help) {
+    const small = document.createElement("small");
+    small.id = id + "-help";
+    small.textContent = help;
+    el.setAttribute("aria-describedby", small.id);
+    form.append(small);
+  }
+  form.append(el);
+}
+form.addEventListener("submit", e => e.preventDefault());
+
+document.getElementById("copy").addEventListener("click", async () => {
+  const lines = ["Here are my launch planner answers. I'll attach any files in this message. Please carry on with my plan."];
+  for (const [id, text] of QUESTIONS) {
+    lines.push("", "**" + text + "** " + (document.getElementById(id).value.trim() || "(blank)"));
+  }
+  const out = document.getElementById("out");
+  const msg = document.getElementById("msg");
+  out.value = lines.join("\n");
+  out.style.display = "block";
+  out.focus();
+  out.select();
+  msg.textContent = "Your answers are selected below. Copy them, then paste them into your chat with Claude.";
+  try {
+    await navigator.clipboard.writeText(out.value);
+    msg.textContent = "Copied. Now paste your answers into your chat with Claude.";
+  } catch (e) { /* the answers are already selected */ }
+});
+</script>
+</body>
+</html>
